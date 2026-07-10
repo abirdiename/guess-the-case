@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Угадай кейс · Своя игра про рекламу</title>
+<style>
+  :root{
+    --bg:#0a0a12; --bg2:#13131f; --card:rgba(255,255,255,.04); --brd:rgba(255,255,255,.09);
+    --txt:#f4f4f7; --muted:#9a9ab0; --accent:#7c5cff; --accent2:#00e0c6; --hot:#ff5c8a;
+    --gold:#ffcf4d; --ok:#39d98a; --radius:22px; --shadow:0 24px 70px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1100px 600px at 12% -8%,rgba(124,92,255,.28),transparent 60%),
+      radial-gradient(900px 600px at 110% 0%,rgba(0,224,198,.16),transparent 55%),
+      radial-gradient(800px 700px at 50% 120%,rgba(255,92,138,.13),transparent 55%),
+      var(--bg);
+    color:var(--txt); min-height:100%; -webkit-font-smoothing:antialiased; padding:26px 18px 60px;
+  }
+  .wrap{max-width:1160px;margin:0 auto}
+  .screen{display:none;animation:fade .45s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes pop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:26px;box-shadow:0 10px 30px rgba(124,92,255,.5)}
+  .brand h1{font-size:23px;letter-spacing:-.5px;font-weight:850;line-height:1}
+  .brand p{color:var(--muted);font-size:13.5px;margin-top:4px}
+
+  .hero{background:linear-gradient(135deg,rgba(124,92,255,.18),rgba(0,224,198,.07));border:1px solid var(--brd);border-radius:var(--radius);padding:30px;margin-bottom:24px;box-shadow:var(--shadow)}
+  .hero h2{font-size:33px;letter-spacing:-1px;line-height:1.06;font-weight:850;margin-bottom:12px}
+  .hero h2 .g{background:linear-gradient(90deg,var(--accent2),var(--accent),var(--hot));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);font-size:15px;max-width:660px;line-height:1.5}
+  .rules{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .rule{font-size:12.5px;background:var(--card);border:1px solid var(--brd);padding:8px 13px;border-radius:100px}
+
+  .panel{background:var(--card);border:1px solid var(--brd);border-radius:var(--radius);padding:24px;margin-bottom:20px;backdrop-filter:blur(10px)}
+  .panel h3{font-size:14px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:16px;font-weight:700}
+
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px;font-weight:600}
+  .team-input-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .avatar-pick{width:66px;height:66px;border-radius:18px;flex:none;background:var(--bg2);border:1px solid var(--brd);display:grid;place-items:center;font-size:32px;cursor:pointer;transition:.2s;user-select:none}
+  .avatar-pick:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .grow{flex:1;min-width:200px}
+  input[type=text]{width:100%;background:var(--bg2);border:1px solid var(--brd);color:var(--txt);font-size:16px;padding:16px 18px;border-radius:16px;outline:none;transition:.2s}
+  input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(124,92,255,.18)}
+  input::placeholder{color:#5b5b74}
+
+  .btn{border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:15px;padding:16px 24px;border-radius:16px;color:#fff;transition:.18s;white-space:nowrap;background:linear-gradient(135deg,var(--accent),#5a3fe0);box-shadow:0 8px 24px rgba(124,92,255,.35)}
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+  .btn.ghost{background:transparent;border:1px solid var(--brd);box-shadow:none;color:var(--txt)}
+  .btn.ghost:hover{border-color:var(--accent)}
+  .btn.sm{padding:10px 16px;font-size:13.5px;border-radius:12px}
+  .btn.go{background:linear-gradient(135deg,var(--accent2),#00b7a2);box-shadow:0 8px 24px rgba(0,224,198,.3);color:#04231f}
+  .btn.full{width:100%;justify-content:center;text-align:center}
+
+  .emoji-pop{position:relative}
+  .emoji-grid{display:none;position:absolute;z-index:30;top:76px;left:0;width:322px;max-width:82vw;background:var(--bg2);border:1px solid var(--brd);border-radius:18px;padding:12px;box-shadow:var(--shadow);grid-template-columns:repeat(7,1fr);gap:4px;max-height:250px;overflow-y:auto}
+  .emoji-grid.open{display:grid}
+  .emoji-grid span{font-size:24px;text-align:center;padding:7px 0;border-radius:10px;cursor:pointer;transition:.12s}
+  .emoji-grid span:hover{background:rgba(124,92,255,.25);transform:scale(1.15)}
+
+  .teams-list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .team-chip{display:flex;align-items:center;gap:14px;background:var(--bg2);border:1px solid var(--brd);border-radius:16px;padding:12px 14px;animation:pop .3s ease}
+  .team-chip .em{font-size:28px;width:44px;height:44px;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.04);border-radius:12px}
+  .team-chip .nm{flex:1;font-weight:700;font-size:16px}
+  .team-chip .rm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;padding:6px;border-radius:8px;line-height:1}
+  .team-chip .rm:hover{color:var(--hot);background:rgba(255,92,138,.12)}
+  .empty{color:#5b5b74;font-size:14px;text-align:center;padding:22px 0}
+  .nav-hint{color:#5b5b74;font-size:12.5px;text-align:center;margin-top:14px}
+
+  /* ===== Scoreboard bar ===== */
+  .scorebar{position:sticky;top:0;z-index:20;display:flex;gap:10px;flex-wrap:wrap;padding:14px;margin-bottom:18px;background:rgba(12,12,20,.82);backdrop-filter:blur(14px);border:1px solid var(--brd);border-radius:20px}
+  .sb-team{display:flex;align-items:center;gap:9px;background:var(--bg2);border:1px solid var(--brd);border-radius:14px;padding:8px 13px;transition:.3s}
+  .sb-team.lead{background:linear-gradient(135deg,rgba(255,207,77,.18),rgba(255,207,77,.03));border-color:rgba(255,207,77,.4)}
+  .sb-team .em{font-size:20px}
+  .sb-team .nm{font-weight:700;font-size:14px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sb-team .pts{font-weight:850;font-size:17px;font-variant-numeric:tabular-nums;color:var(--gold)}
+
+  .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .toolbar .spacer{flex:1}
+
+  /* ===== Jeopardy board ===== */
+  .board{display:grid;gap:10px}
+  .cat-head{background:linear-gradient(160deg,rgba(124,92,255,.2),rgba(124,92,255,.05));border:1px solid var(--brd);border-radius:16px;padding:14px 10px;text-align:center;min-height:74px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+  .cat-head .ic{font-size:22px}
+  .cat-head .nm{font-size:13px;font-weight:800;letter-spacing:-.2px;line-height:1.15}
+  .cell{border:1px solid var(--brd);border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015));cursor:pointer;transition:.16s;min-height:70px;display:grid;place-items:center;font-size:26px;font-weight:850;font-variant-numeric:tabular-nums;color:var(--accent2);letter-spacing:-.5px}
+  .cell:hover{transform:translateY(-3px) scale(1.02);border-color:var(--accent2);box-shadow:0 10px 26px rgba(0,224,198,.18)}
+  .cell.used{background:transparent;border-style:dashed;color:#33334a;cursor:default;transform:none;box-shadow:none;font-size:18px}
+  .cell.used:hover{transform:none;border-color:var(--brd)}
+  @media(max-width:720px){.board{overflow-x:auto}.cat-head .nm{font-size:11px}.cell{font-size:20px;min-height:56px}}
+
+  /* ===== Question overlay ===== */
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(6,6,12,.72);backdrop-filter:blur(8px);display:none;align-items:flex-start;justify-content:center;padding:34px 18px;overflow-y:auto}
+  .overlay.open{display:flex}
+  .modal{width:100%;max-width:760px;background:linear-gradient(160deg,#181826,#101019);border:1px solid var(--brd);border-radius:26px;box-shadow:var(--shadow);padding:32px;animation:rise .35s ease}
+  .modal-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .pill{font-size:12px;font-weight:800;padding:7px 14px;border-radius:100px;letter-spacing:.3px}
+  .pill.cat{background:rgba(124,92,255,.16);color:#b9a7ff}
+  .pill.val{background:linear-gradient(135deg,var(--gold),#ffb020);color:#3a2600}
+  /* Timer */
+  .timerbar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .tb-num{font-size:26px;font-weight:850;font-variant-numeric:tabular-nums;min-width:40px;text-align:center;color:var(--accent2);transition:color .2s}
+  .tb-num.pulse{animation:pulse .8s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+  .tb-track{flex:1;height:10px;border-radius:100px;background:rgba(255,255,255,.08);overflow:hidden}
+  .tb-fill{height:100%;width:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width 1s linear}
+  .timerbar.warn .tb-fill{background:linear-gradient(90deg,var(--gold),#ffb020)}
+  .timerbar.warn .tb-num{color:var(--gold)}
+  .timerbar.danger .tb-fill{background:linear-gradient(90deg,var(--hot),#ff2d6f)}
+  .timerbar.danger .tb-num{color:var(--hot)}
+  .tb-label{font-size:13px;font-weight:800;color:var(--hot);white-space:nowrap}
+  .tb-restart{width:38px;height:38px;flex:none;border-radius:11px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-size:17px;cursor:pointer;transition:.15s}
+  .tb-restart:hover{transform:translateY(-2px);border-color:var(--accent2)}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  .modal.timeup{animation:shake .4s ease}
+
+  .q-kind{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--accent2);font-weight:800;margin-bottom:12px}
+  .q-clue{font-size:23px;line-height:1.4;font-weight:600;letter-spacing:-.3px}
+
+  .hints{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+  .hint{background:var(--bg2);border:1px dashed var(--brd);border-radius:14px;padding:13px 15px;font-size:14.5px;animation:fade .3s ease;display:flex;gap:10px;align-items:flex-start}
+  .hint b{color:var(--gold);flex:none}
+
+  .answer{margin-top:20px;background:linear-gradient(135deg,rgba(57,217,138,.14),rgba(0,224,198,.06));border:1px solid rgba(57,217,138,.3);border-radius:18px;padding:22px;animation:pop .4s ease}
+  .answer .lbl{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--ok);font-weight:800;margin-bottom:8px}
+  .answer .bn{font-size:24px;font-weight:850;letter-spacing:-.4px;margin-bottom:6px}
+  .answer .camp{font-size:15px;color:#cfe9df;margin-bottom:12px}
+  .answer .fact{font-size:14px;color:var(--muted);line-height:1.5;border-top:1px solid rgba(255,255,255,.08);padding-top:12px}
+  .answer .fact b{color:var(--txt)}
+  .media{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+  .media a{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-weight:700;font-size:13.5px;padding:11px 16px;border-radius:12px;border:1px solid var(--brd);color:var(--txt);transition:.15s}
+  .media a:hover{transform:translateY(-2px)}
+  .media a.play{background:linear-gradient(135deg,#ff0033,#d00029);border-color:transparent;color:#fff;box-shadow:0 8px 22px rgba(255,0,51,.28)}
+  .media a.img{background:var(--card)}
+  .media a.img:hover{border-color:var(--accent2)}
+
+  .q-actions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+
+  .award{margin-top:22px;border-top:1px solid var(--brd);padding-top:18px}
+  .award .cap{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:700;margin-bottom:12px}
+  .award-row{display:flex;flex-direction:column;gap:9px}
+  .aw-team{display:flex;align-items:center;gap:11px;background:var(--bg2);border:1px solid var(--brd);border-radius:14px;padding:9px 12px}
+  .aw-team .em{font-size:22px;width:38px;height:38px;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.04);border-radius:11px}
+  .aw-team .nm{flex:1;font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .aw-team .pts{font-weight:850;font-size:16px;min-width:42px;text-align:right;font-variant-numeric:tabular-nums;color:var(--gold)}
+  .aw{padding:8px 12px;border-radius:11px;border:1px solid var(--brd);font-weight:800;font-size:14px;cursor:pointer;transition:.15s;font-family:inherit}
+  .aw:hover{transform:translateY(-2px)}
+  .aw.plus{background:rgba(57,217,138,.14);border-color:rgba(57,217,138,.35);color:var(--ok)}
+  .aw.minus{background:rgba(255,92,138,.1);border-color:rgba(255,92,138,.28);color:var(--hot)}
+  /* Turn mechanic */
+  .sb-team{cursor:pointer}
+  .sb-team.active{outline:2px solid var(--accent2);outline-offset:2px;box-shadow:0 0 0 4px rgba(0,224,198,.12)}
+  .turnbar{margin-bottom:16px;padding:13px 16px;background:linear-gradient(135deg,rgba(0,224,198,.14),rgba(124,92,255,.07));border:1px solid var(--brd);border-radius:14px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .turn-line{font-size:15px;font-weight:700;margin-bottom:14px;padding:12px 14px;background:var(--bg2);border:1px solid var(--brd);border-radius:14px;line-height:1.4}
+  .verdict{display:flex;gap:12px;margin-bottom:14px}
+  .btn.vd{flex:1;justify-content:center;text-align:center;padding:15px}
+  .vd-ok{background:linear-gradient(135deg,var(--ok),#26b877);box-shadow:0 8px 24px rgba(57,217,138,.28);color:#04231a}
+  .vd-wrong{background:linear-gradient(135deg,var(--hot),#ff2d6f);box-shadow:0 8px 24px rgba(255,92,138,.28)}
+  .manual{margin-top:6px}
+  .manual summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;padding:6px 0;list-style:none}
+  .manual summary::-webkit-details-marker{display:none}
+  .manual summary:before{content:'⚙︎ ';opacity:.7}
+
+  /* ===== Finish ===== */
+  .podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:26px 0}
+  .pod{background:var(--card);border:1px solid var(--brd);border-radius:18px 18px 0 0;padding:18px 16px 22px;text-align:center;min-width:120px;animation:rise .5s ease both}
+  .pod .em{font-size:38px}
+  .pod .nm{font-weight:800;font-size:15px;margin:8px 0 2px}
+  .pod .pts{font-weight:850;font-size:20px;color:var(--gold)}
+  .pod .medal{font-size:24px;margin-bottom:4px}
+  .pod.p1{background:linear-gradient(135deg,rgba(255,207,77,.2),rgba(255,207,77,.04));border-color:rgba(255,207,77,.4);height:210px}
+  .pod.p2{height:180px}
+  .pod.p3{height:160px}
+  .lead{display:flex;flex-direction:column;gap:8px}
+  .lead-item{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:14px;background:var(--bg2);border:1px solid var(--brd)}
+  .lead-item .rank{font-size:15px;font-weight:850;width:28px;text-align:center;color:var(--muted)}
+  .lead-item .em{font-size:22px}
+  .lead-item .nm{flex:1;font-weight:700;font-size:15px}
+  .lead-item .pts{font-weight:850;font-size:18px;font-variant-numeric:tabular-nums;color:var(--gold)}
+  .footer{text-align:center;color:#4a4a60;font-size:12px;margin-top:34px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo">🎯</div>
+    <div>
+      <h1>Угадай кейс</h1>
+      <p>Своя игра про рекламу · слоганы, ролики, скандалы и легендарные кампании</p>
+    </div>
+  </div>
+
+  <!-- ================= SETUP ================= -->
+  <section id="setup" class="screen active">
+    <div class="hero">
+      <h2>Угадай <span class="g">бренд и кампанию</span> по одному фрагменту</h2>
+      <p>Формат «Своей игры»: выбираете категорию и номинал, ведущий зачитывает фрагмент рекламы — слоган, описание ролика, скандал или стант, но без названия бренда. Чем дороже клетка, тем сложнее. Команда отвечает — забирает очки.</p>
+      <div class="rules">
+        <span class="rule">💬 Слоганы</span>
+        <span class="rule">🏈 Супербоул</span>
+        <span class="rule">🎭 Маскоты и лица</span>
+        <span class="rule">🔥 Скандалы</span>
+        <span class="rule">🚀 Вирус и станты</span>
+        <span class="rule">🔄 Ребрендинги</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Соберите команды</h3>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="team-input-row">
+          <div class="emoji-pop">
+            <label style="font-size:13px;color:var(--muted);margin-bottom:8px;display:block;font-weight:600">Аватар</label>
+            <div class="avatar-pick" id="avatarPick" onclick="toggleEmoji(event)">🚀</div>
+            <div class="emoji-grid" id="emojiGrid"></div>
+          </div>
+          <div class="grow">
+            <label style="font-size:13px;color:var(--muted);margin-bottom:8px;display:block;font-weight:600">Название команды</label>
+            <input type="text" id="teamName" placeholder="Например, «Креативный директор»" maxlength="28" onkeydown="if(event.key==='Enter')addTeam()">
+          </div>
+          <button class="btn" onclick="addTeam()">＋ Добавить команду</button>
+        </div>
+        <div class="teams-list" id="teamsList"></div>
+        <button class="btn go full" id="startBtn" onclick="startGame()" disabled>Начать игру →</button>
+        <div class="nav-hint">Добавьте минимум 2 команды, чтобы начать</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BOARD ================= -->
+  <section id="board" class="screen">
+    <div class="scorebar" id="scorebar"></div>
+    <div class="toolbar">
+      <button class="btn ghost sm" onclick="go('setup')">← Команды</button>
+      <div class="spacer"></div>
+      <span id="progress" style="color:var(--muted);font-size:13px;font-weight:600"></span>
+      <button class="btn ghost sm" onclick="resetAll()">Сбросить</button>
+      <button class="btn ghost sm" onclick="finishGame()">Завершить →</button>
+    </div>
+    <div class="turnbar" id="turnbar"></div>
+    <div class="board" id="boardGrid"></div>
+  </section>
+
+  <!-- ================= FINISH ================= -->
+  <section id="finish" class="screen">
+    <div class="panel" style="text-align:center">
+      <h3 style="justify-content:center">🏁 Игра окончена</h3>
+      <div style="font-size:26px;font-weight:850;letter-spacing:-.5px;margin-top:6px" id="winnerLine"></div>
+      <div class="podium" id="podium"></div>
+      <div class="lead" id="finalLead" style="max-width:460px;margin:0 auto"></div>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap">
+        <button class="btn ghost" onclick="go('board')">← К табло</button>
+        <button class="btn go" onclick="newGame()">🔄 Новая игра</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">Своя игра · один экран, без интернета · ведущий листает клетки, команды угадывают</div>
+</div>
+
+<!-- ============ QUESTION OVERLAY ============ -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-top">
+      <span class="pill cat" id="mCat">Категория</span>
+      <span class="pill val" id="mVal">300</span>
+    </div>
+    <div class="timerbar" id="timerbar">
+      <div class="tb-num" id="tbNum">30</div>
+      <div class="tb-track"><div class="tb-fill" id="tbFill"></div></div>
+      <span class="tb-label" id="tbLabel"></span>
+      <button class="tb-restart" id="tbRestart" title="Перезапустить таймер" onclick="startTimer()">↻</button>
+    </div>
+    <div class="q-kind" id="mKind">Слоган</div>
+    <div class="q-clue" id="mClue"></div>
+    <div class="hints" id="mHints"></div>
+    <div id="mAnswer"></div>
+    <div class="q-actions">
+      <button class="btn ghost" id="mHintBtn" onclick="showHint()">💡 Подсказка</button>
+      <button class="btn" id="mAnsBtn" onclick="showAnswer()">Показать ответ</button>
+    </div>
+    <div class="award">
+      <div class="turn-line" id="turnLine"></div>
+      <div class="verdict" id="verdict">
+        <button class="btn vd vd-wrong" id="vdWrong" onclick="verdict(false)">✗ Неверно</button>
+        <button class="btn vd vd-ok" id="vdOk" onclick="verdict(true)">✓ Верно</button>
+      </div>
+      <details class="manual">
+        <summary>Ручная правка очков</summary>
+        <div class="award-row" id="mAward" style="margin-top:12px"></div>
+      </details>
+    </div>
+    <div class="q-actions" style="margin-top:18px">
+      <button class="btn go full" onclick="closeCell()">Готово · закрыть клетку</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   БАЗА · 6 категорий × 5 номиналов (100–500 = сложность).
+   Внутри каждой категории — микс РФ / мир / супербоул / нишевое.
+   30 вопросов = 30 РАЗНЫХ брендов, без повторов.
+   В clue ответ не называется; опознавалка — только в hints.
+========================================================= */
+const CATEGORIES = [
+  {ic:'💬', name:'Слоганы мира', q:[
+    {kind:'Слоган',
+     clue:'«Просто сделай это» — три слова-императив, с 1988 года ставшие универсальным девизом спорта и мотивации.',
+     hints:['Слоган придумало агентство Wieden+Kennedy для спортивного бренда из Орегона.','Логотип — «галочка» (swoosh).'],
+     brand:'Nike', camp:'«Just Do It»',
+     fact:'По легенде, фразу навеяли последние слова приговорённого к казни: «Let’s do it».'},
+    {kind:'Слоган',
+     clue:'«Ведь вы этого достойны» — фраза, которую с 1971 года с экрана произносят звёзды-амбассадоры косметического гиганта.',
+     hints:['Оригинал звучит как «Because I’m worth it».','Французский бренд, в названии есть «Paris».'],
+     brand:'L’Oréal', camp:'«Ведь вы этого достойны»',
+     fact:'Слоган изначально написала 23-летняя копирайтер Илон Спехт — как ответ на «мужской» тон рекламы косметики.'},
+    {kind:'Слоган',
+     clue:'«Тает во рту, а не в руках» — обещание, под которым уже больше 70 лет продают разноцветное драже в глазури.',
+     hints:['Маскоты — говорящие конфеты с ручками и ножками.','В названии одна буква повторяется дважды.'],
+     brand:'M&M’s', camp:'«Melts in your mouth, not in your hands»',
+     fact:'Глазурь придумали, чтобы шоколад не таял в руках солдат — конфеты создавались как паёк.'},
+    {kind:'Слоган',
+     clue:'«С удовольствием за рулём» — так на русский переводят фирменное «Freude am Fahren» немецкого автоконцерна.',
+     hints:['Логотип — сине-белый круг, который часто принимают за пропеллер.','Три буквы, штаб-квартира в Баварии.'],
+     brand:'BMW', camp:'«Sheer Driving Pleasure» / «Freude am Fahren»',
+     fact:'Сине-белые цвета — это цвета флага Баварии, а не вращающийся пропеллер, как гласит популярный миф.'},
+    {kind:'Слоган',
+     clue:'«Бриллиант — это навсегда»: фраза, придуманная в 1947-м, которую называют слоганом века — именно она сделала кольцо с бриллиантом обязательным символом помолвки.',
+     hints:['Компания была фактическим монополистом мирового рынка алмазов в XX веке.','Южноафриканский алмазный гигант, основан Сесилом Родсом.'],
+     brand:'De Beers', camp:'«A Diamond is Forever»',
+     fact:'До этой кампании дарить бриллиант на помолвку было не принято — традицию буквально придумал маркетинг.'},
+  ]},
+
+  {ic:'🏈', name:'Супербоул', q:[
+    {kind:'Ролик',
+     clue:'Ролик из перерыва Супербоула: трогательная дружба щенка-лабрадора и упряжной лошади-тяжеловоза; когда щенок теряется, табун приходит его спасать.',
+     hints:['Тяжеловозы породы клейдесдаль — символ этого бренда больше 80 лет.','Американское пиво, «King of Beers».'],
+     brand:'Budweiser', camp:'«Puppy Love» (2014)',
+     fact:'Серия роликов со щенком и лошадьми годами возглавляла народный рейтинг USA Today Ad Meter.'},
+    {kind:'Ролик',
+     clue:'Реклама 1984 года режиссёра Ридли Скотта: серая толпа под гипнозом «Большого Брата» на экране — и спортсменка с молотом разбивает этот экран вдребезги.',
+     hints:['Ролик показали в эфире всего один раз — в перерыве Супербоула.','Так анонсировали первый компьютер Macintosh.'],
+     brand:'Apple', camp:'«1984»',
+     fact:'Совет директоров ролик ненавидел и пытался снять с эфира — сегодня его называют лучшей рекламой в истории.'},
+    {kind:'Ситуация',
+     clue:'Знаменитость капризничает, ноет и теряет силы прямо на съёмочной площадке — пока ей не дают перекусить, и она снова становится собой.',
+     hints:['В роликах снимались Бетти Уайт, Мистер Бин, Джоан Коллинз — слоган «Ты не ты, когда голоден».','Шоколадный батончик с арахисом, нугой и карамелью.'],
+     brand:'Snickers', camp:'«You’re not you when you’re hungry»',
+     fact:'Кампания идёт с 2010 года и адаптирована под звёзд в десятках стран.'},
+    {kind:'Ситуация',
+     clue:'Мальчик в костюме киногероя-злодея ходит по дому и «силой мысли» пытается двигать предметы. Ничего не выходит — пока во дворе вдруг не заводится семейный автомобиль (на самом деле — папа с брелка).',
+     hints:['Костюм — Дарт Вейдер, звучит тема из «Звёздных войн».','Немецкий автобренд, модель Passat, ролик 2011 года.'],
+     brand:'Volkswagen', camp:'«The Force»',
+     fact:'Ролик стал вирусным ещё до эфира Супербоула — редкий тогда случай «предпоказа» в интернете.'},
+    {kind:'Ролик',
+     clue:'Двухминутный ролик-манифест 2011 года: рэпер за рулём под тяжёлый бит; это гимн умирающему промышленному городу и его рабочим. Финальная строка — «Импортировано из…» и дальше название города, а не страны.',
+     hints:['Рэпер — Eminem, а город — Детройт.','Американский автопроизводитель, слоган «Imported from Detroit».'],
+     brand:'Chrysler', camp:'«Born of Fire / Imported from Detroit»',
+     fact:'Ролик вышел на пике кризиса Детройта и автопрома — и стал символом «возрождения» американского производства.'},
+  ]},
+
+  {ic:'🎭', name:'Маскоты и лица', q:[
+    {kind:'Ситуация',
+     clue:'Мужчина на белом фоне: «Посмотри на своего мужчину, теперь на меня» — и мгновенно меняет декорации: душ, конь, пригоршня билетов. Рекламирует гель для душа.',
+     hints:['Мем «The Man Your Man Could Smell Like», 2010 год.','Мужская гигиена, на логотипе — парусник и свисток.'],
+     brand:'Old Spice', camp:'«The Man Your Man Could Smell Like»',
+     fact:'После ролика бренд снял сотни персональных видеоответов реальным людям в прямом эфире — вирусная сенсация.'},
+    {kind:'Ситуация',
+     clue:'Много лет лицом российского сотового оператора был один харизматичный актёр — то грозно, то с иронией продающий тарифы буквально всей стране.',
+     hints:['Актёр — Дмитрий Нагиев.','Красно-белый оператор, «Ты знаешь, что можешь!».'],
+     brand:'МТС', camp:'Амбассадорство Дмитрия Нагиева',
+     fact:'Многолетний контракт с Нагиевым стал одним из самых узнаваемых лиц бренда на российском рынке.'},
+    {kind:'Маскот',
+     clue:'Белый пухлый человечек, целиком собранный из автомобильных шин, — маскот, чьё имя носит ещё и самый престижный ресторанный гид со звёздами.',
+     hints:['Человечка зовут Бибендум, ему больше 120 лет.','Французский производитель шин.'],
+     brand:'Michelin', camp:'Бибендум (Michelin Man)',
+     fact:'Ресторанный гид придумали, чтобы люди больше ездили на машинах — и, значит, чаще меняли шины.'},
+    {kind:'Маскот',
+     clue:'Назойливая зелёная сова из приложения для изучения языков превратилась в звезду TikTok, «угрожая» пользователям за каждый пропущенный урок.',
+     hints:['Сову зовут Дуо; фирменный цвет — ярко-зелёный.','Приложение для изучения иностранных языков с бесплатным курсом.'],
+     brand:'Duolingo', camp:'Маскот Дуо и «злой» SMM',
+     fact:'Мем «Дуо придёт за тобой» бренд подхватил сам и даже обыграл «смерть» совы ради пиара.'},
+    {kind:'Маскот',
+     clue:'Розовый плюшевый заяц в тёмных очках и шлёпанцах бьёт в барабан и всё «идёт, и идёт, и идёт…», рекламируя батарейки, которые не садятся.',
+     hints:['Из-за похожего зайца этот бренд десятилетиями путали и судились с конкурентом Duracell.','Американский бренд батареек, «…keeps going».'],
+     brand:'Energizer', camp:'Energizer Bunny',
+     fact:'Первым «поющего зайца» показал Duracell — Energizer спародировал его, и в итоге кролик прочно прилип именно ко второму бренду (в США).'},
+  ]},
+
+  {ic:'🔥', name:'Скандалы', q:[
+    {kind:'Ситуация',
+     clue:'2017: модель уходит с фотосессии, вливается в уличный протест и «примиряет» демонстрантов с полицейским, протянув ему банку газировки. Ролик сочли обесцениванием протестов и сняли за сутки.',
+     hints:['Модель — Кендалл Дженнер.','Синяя газировка, вечный конкурент «красных».'],
+     brand:'Pepsi', camp:'«Live for Now / Moments» с Кендалл Дженнер',
+     fact:'Ролик удалили меньше чем через 24 часа — один из самых быстрых провалов в истории рекламы.'},
+    {kind:'Ситуация',
+     clue:'2021: российская сеть «правильных продуктов» выпустила рекламную историю с реальной ЛГБТ-семьёй, получила поток угроз, удалила материал и извинилась — за что была раскритикована уже повторно.',
+     hints:['Сеть магазинов здорового питания.','Зелёный логотип, «Продукты для здорового питания».'],
+     brand:'ВкусВилл', camp:'Скандал с рекламной историей о семье',
+     fact:'Кейс вошёл в учебники как пример репутационного кризиса, где проиграли при любом решении.'},
+    {kind:'Ситуация',
+     clue:'2019: российское подразделение спортивного бренда выпустило серию постов о женской независимости; фраза про то, чтобы «пересесть с иглы мужского одобрения», взорвала соцсети.',
+     hints:['Кампания называлась #НиВКакиеРамки.','Международный спортбренд, логотип — «вектор».'],
+     brand:'Reebok Россия', camp:'«#НиВКакиеРамки»',
+     fact:'Пост быстро удалили, но кейс стал хрестоматийным примером рискованного феминистского маркетинга в РФ.'},
+    {kind:'Ситуация',
+     clue:'2018: рекламные ролики, где модель неуклюже пытается есть итальянскую еду палочками под покровительственный закадровый голос, сочли расистскими; в Китае бренд бойкотировали, а большой показ отменили.',
+     hints:['Итальянский модный дом, названный по фамилиям двух дизайнеров-основателей.','Инициалы бренда — D&G.'],
+     brand:'Dolce & Gabbana', camp:'«DG Loves China»',
+     fact:'Скандал стоил бренду китайского рынка на годы — звёзды массово отказались с ним сотрудничать.'},
+    {kind:'Визуал',
+     clue:'Серия шок-реклам 1990-х: умирающий больной СПИДом в кругу семьи, окровавленная форма погибшего солдата, целующиеся священник и монахиня — вместо товара только провокация и логотип в углу.',
+     hints:['Фотограф — Оливьеро Тоскани, серия «United Colors of…».','Итальянский бренд ярких вязаных вещей.'],
+     brand:'Benetton', camp:'«United Colors of Benetton» (шок-реклама)',
+     fact:'Реклама почти никогда не показывала одежду — только острые социальные образы, за что бренд и любили, и судили.'},
+  ]},
+
+  {ic:'🚀', name:'Вирус и станты', q:[
+    {kind:'Стант',
+     clue:'Человек в скафандре поднимается на стратостате и прыгает из капсулы на краю космоса, в свободном падении преодолевая скорость звука. Прямую трансляцию смотрят миллионы.',
+     hints:['Прыгал Феликс Баумгартнер, 2012 год.','Энергетический напиток, который «окрыляет».'],
+     brand:'Red Bull', camp:'«Stratos»',
+     fact:'Классика контент-маркетинга: бренд сделал не рекламу, а само мировое событие — рекорд по онлайн-трансляции.'},
+    {kind:'Ситуация',
+     clue:'Лето 2014-го: соцсети заполонили ролики, где люди обливаются ведром ледяной воды и передают эстафету друзьям — ради сбора средств на борьбу с тяжёлой болезнью.',
+     hints:['Болезнь — боковой амиотрофический склероз (БАС / ALS).','Название челленджа — «Ice Bucket…».'],
+     brand:'Ice Bucket Challenge (ALS Association)', camp:'«Ice Bucket Challenge»',
+     fact:'Челлендж собрал больше $200 млн и реально помог профинансировать открытие гена, связанного с болезнью.'},
+    {kind:'Стант',
+     clue:'Актёр делает шпагат между двумя едущими задним ходом грузовиками под музыку Энии — вживую, без монтажа, чтобы показать точность рулевого управления.',
+     hints:['Актёр — Жан-Клод Ван Дамм, 2013 год.','Шведский производитель грузовиков.'],
+     brand:'Volvo Trucks', camp:'«The Epic Split»',
+     fact:'Эталон вирусной B2B-рекламы: ролик про грузовики посмотрели десятки миллионов обычных людей.'},
+    {kind:'Стант',
+     clue:'Приложение фастфуд-сети предложило купить их флагманский бургер всего за 1 цент — но заказ «разблокировался», только если ты подъехал вплотную к ресторану главного конкурента.',
+     hints:['Геозона включалась прямо у «золотых арок», 2018 год.','Сеть с королём в названии, фирменный бургер — воппер.'],
+     brand:'Burger King', camp:'«Whopper Detour»',
+     fact:'Гран-при Канн: приложение взлетело на 1-е место в App Store, «уводя» клиентов от McDonald’s.'},
+    {kind:'Ролик',
+     clue:'Милейший мультик с розовыми желеобразными человечками и прилипчивой песенкой про «глупые способы умереть» — на самом деле социальная реклама о безопасности на железной дороге.',
+     hints:['Заказчик — метро австралийского Мельбурна, 2012 год.','Название кампании — «Dumb Ways to Die».'],
+     brand:'Metro Trains Melbourne', camp:'«Dumb Ways to Die»',
+     fact:'Одна из самых награждаемых кампаний в истории Канн; песня попала в чарты iTunes, вышла игра.'},
+  ]},
+
+  {ic:'🔄', name:'Ребрендинги', q:[
+    {kind:'Ситуация',
+     clue:'В 2020-м крупнейший банк страны укоротил название, сменил логотип и объявил себя не банком, а целой экосистемой — с голосовым помощником, доставкой, онлайн-кинотеатром и десятками сервисов.',
+     hints:['Появился виртуальный ассистент и маскот-кот.','Раньше в названии банка было слово «банк».'],
+     brand:'Сбер', camp:'Ребрендинг «Сбербанк» → «Сбер»',
+     fact:'Одна смена вывески потянула за собой запуск десятков сервисов под единым брендом-экосистемой.'},
+    {kind:'Ситуация',
+     clue:'В 2005-м российский оператор связи отказался от сложного логотипа в пользу предельно простых чёрно-жёлтых полос — этот ход до сих пор называют одним из самых успешных ребрендингов на рынке.',
+     hints:['Символ — насекомое, отсюда и «полосатые» цвета.','Слоган «С нами удобно».'],
+     brand:'Билайн', camp:'Жёлто-чёрный ребрендинг',
+     fact:'После смены фирменного стиля узнаваемость бренда выросла кратно — кейс изучают в учебниках маркетинга.'},
+    {kind:'Ситуация',
+     clue:'2003: сеть фастфуда впервые в истории запустила единую глобальную кампанию с одним слоганом и джинглом на все страны сразу — мелодию напел Джастин Тимберлейк.',
+     hints:['Слоган — «I’m lovin’ it» / «Вот что я люблю».','Золотые арки.'],
+     brand:'McDonald’s', camp:'«I’m lovin’ it»',
+     fact:'Пятинотный джингл «ба-да-ба-ба-ба» стал одним из самых узнаваемых звуковых логотипов в мире.'},
+    {kind:'Ситуация',
+     clue:'2014: сервис аренды жилья сменил логотип на округлый символ «Bélo» и переосмыслил себя вокруг идеи «принадлежать где угодно», а не просто снимать комнату на ночь.',
+     hints:['Слоган — «Belong Anywhere».','Платформа краткосрочной аренды жилья напрямую у хозяев.'],
+     brand:'Airbnb', camp:'«Belong Anywhere» (символ Bélo)',
+     fact:'Новый логотип тут же стали высмеивать за двусмысленность — но он закрепил переход от «ночлега» к «принадлежности».'},
+    {kind:'Ситуация',
+     clue:'В «чёрную пятницу» 2011-го бренд одежды дал рекламу на целый газетный разворот с призывом… не покупать их же куртку — как манифест осознанного потребления.',
+     hints:['Слоган — «Don’t Buy This Jacket».','Аутдор-бренд с силуэтом горного хребта на логотипе.'],
+     brand:'Patagonia', camp:'«Don’t Buy This Jacket»',
+     fact:'Антипотребительский манифест парадоксально поднял и лояльность, и продажи бренда.'},
+  ]},
+];
+
+/* ================= СОСТОЯНИЕ ================= */
+const EMOJIS = ['🚀','🔥','🦄','🐙','🦊','🐉','🦁','🐼','🐧','🦖','👾','🤖','👑','💎','⚡','🌈','🍕','🎸','🎩','🏆','🧠','🎯','🃏','🥷','🦩','🐝','🐳','🍀','☕','🎲','🛸','🧩','🎨','🍄','🌮','🦫','🐈','🦉','🍩','🧨'];
+const VALUES = [100,200,300,400,500];
+let teams = [];
+let pickedEmoji = '🚀';
+let used = new Set();     // "cat-row"
+let cur = null;          // {c,r}
+let hintStep = 0, answered = false;
+const DURATION = 30;
+let timerId = null, timeLeft = DURATION;
+let activeTeamIndex = 0;   // чья очередь выбирать вопрос
+let answeringIndex = 0;    // кто отвечает на открытый вопрос сейчас
+let attempted = new Set(); // id команд, уже промахнувшихся на этом вопросе
+const TOTAL = CATEGORIES.length * VALUES.length;
+
+/* ================= НАВИГАЦИЯ ================= */
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='board'){renderScorebar();renderBoard();updateProgress();renderTurnbar();}
+  if(id==='finish'){renderFinish();}
+}
+
+/* ================= ЭМОДЗИ ================= */
+function buildEmojiGrid(){
+  const g=document.getElementById('emojiGrid'); g.innerHTML='';
+  EMOJIS.forEach(e=>{
+    const s=document.createElement('span'); s.textContent=e;
+    s.onclick=(ev)=>{ev.stopPropagation();pickedEmoji=e;document.getElementById('avatarPick').textContent=e;g.classList.remove('open');};
+    g.appendChild(s);
+  });
+}
+function toggleEmoji(ev){ev.stopPropagation();document.getElementById('emojiGrid').classList.toggle('open');}
+document.addEventListener('click',()=>document.getElementById('emojiGrid').classList.remove('open'));
+
+/* ================= КОМАНДЫ ================= */
+function addTeam(){
+  const inp=document.getElementById('teamName'); const name=inp.value.trim();
+  if(!name){inp.focus();return;}
+  teams.push({id:Date.now()+Math.round(performance.now()),name,emoji:pickedEmoji,score:0});
+  inp.value='';
+  const usedEm=teams.map(t=>t.emoji); const free=EMOJIS.filter(e=>!usedEm.includes(e));
+  pickedEmoji=free.length?free[0]:EMOJIS[teams.length%EMOJIS.length];
+  document.getElementById('avatarPick').textContent=pickedEmoji;
+  inp.focus(); renderTeams(); save();
+}
+function removeTeam(id){teams=teams.filter(t=>t.id!==id);renderTeams();save();}
+function renderTeams(){
+  const box=document.getElementById('teamsList'); const btn=document.getElementById('startBtn');
+  if(teams.length===0){
+    box.innerHTML='<div class="empty">Пока нет команд. Выберите эмодзи, впишите название и нажмите «Добавить команду».</div>';
+  }else{
+    box.innerHTML=teams.map(t=>`<div class="team-chip"><div class="em">${t.emoji}</div><div class="nm">${escapeHtml(t.name)}</div><button class="rm" title="Удалить" onclick="removeTeam(${t.id})">✕</button></div>`).join('');
+  }
+  btn.disabled=teams.length<2;
+}
+function startGame(){if(teams.length>=2){activeTeamIndex=0;save();go('board');}}
+function newGame(){teams.forEach(t=>t.score=0);used=new Set();activeTeamIndex=0;save();go('board');}
+function setActive(i){activeTeamIndex=i;renderScorebar();renderTurnbar();save();}
+function renderTurnbar(){const t=teams[activeTeamIndex];const el=document.getElementById('turnbar');if(t)el.innerHTML=`🎯 Ходит <b>${t.emoji} ${escapeHtml(t.name)}</b> — выбирает вопрос`;}
+
+/* ================= ТАБЛО ================= */
+function renderScorebar(){
+  const box=document.getElementById('scorebar');
+  const max=Math.max(...teams.map(t=>t.score),0);
+  box.innerHTML=teams.map((t,i)=>`<div class="sb-team ${i===activeTeamIndex?'active':''} ${t.score===max&&max>0?'lead':''}" title="Нажмите, чтобы эта команда выбирала вопрос" onclick="setActive(${i})"><span class="em">${t.emoji}</span><span class="nm">${escapeHtml(t.name)}</span><span class="pts">${t.score}</span></div>`).join('');
+}
+function renderBoard(){
+  const grid=document.getElementById('boardGrid');
+  grid.style.gridTemplateColumns=`repeat(${CATEGORIES.length},minmax(120px,1fr))`;
+  let html='';
+  CATEGORIES.forEach(cat=>{html+=`<div class="cat-head"><div class="ic">${cat.ic}</div><div class="nm">${cat.name}</div></div>`;});
+  for(let r=0;r<VALUES.length;r++){
+    for(let c=0;c<CATEGORIES.length;c++){
+      const key=c+'-'+r;
+      if(used.has(key)) html+=`<div class="cell used">✓</div>`;
+      else html+=`<div class="cell" onclick="openCell(${c},${r})">${VALUES[r]}</div>`;
+    }
+  }
+  grid.innerHTML=html;
+}
+function updateProgress(){document.getElementById('progress').textContent=`Открыто ${used.size} из ${TOTAL}`;}
+
+/* ================= ВОПРОС ================= */
+function openCell(c,r){
+  cur={c,r}; hintStep=0; answered=false;
+  const cat=CATEGORIES[c]; const q=cat.q[r]; const val=VALUES[r];
+  document.getElementById('mCat').textContent=cat.ic+' '+cat.name;
+  document.getElementById('mVal').textContent=val;
+  document.getElementById('mKind').textContent=q.kind;
+  document.getElementById('mClue').innerHTML=escapeHtml(q.clue);
+  document.getElementById('mHints').innerHTML='';
+  document.getElementById('mAnswer').innerHTML='';
+  const hb=document.getElementById('mHintBtn'); hb.disabled=false; hb.textContent='💡 Подсказка';
+  const ab=document.getElementById('mAnsBtn'); ab.disabled=false; ab.textContent='Показать ответ';
+  attempted=new Set();
+  answeringIndex=activeTeamIndex;
+  renderAward(val);
+  renderTurn(val);
+  setVerdictButtons(true);
+  document.getElementById('overlay').classList.add('open');
+  startTimer();
+}
+
+/* ---- Ход и вердикт ---- */
+function renderTurn(val){
+  const t=teams[answeringIndex];
+  document.getElementById('turnLine').innerHTML=`Отвечает: <b>${t.emoji} ${escapeHtml(t.name)}</b>`;
+  document.getElementById('vdOk').textContent=`✓ Верно · +${val}`;
+  document.getElementById('vdWrong').textContent=`✗ Неверно · −${val}`;
+}
+function setVerdictButtons(show){document.getElementById('verdict').style.display=show?'flex':'none';}
+function nextAnswerer(){
+  for(let k=1;k<=teams.length;k++){
+    const idx=(answeringIndex+k)%teams.length;
+    if(!attempted.has(teams[idx].id)) return idx;
+  }
+  return -1;
+}
+function verdict(correct){
+  if(!cur)return;
+  const val=VALUES[cur.r];
+  const t=teams[answeringIndex];
+  stopTimer();
+  if(correct){
+    t.score+=val;
+    activeTeamIndex=answeringIndex;              // угадала — ход остаётся за ней
+    if(!answered) showAnswer();
+    document.getElementById('turnLine').innerHTML=`🎉 <b>${t.emoji} ${escapeHtml(t.name)}</b> — верно! +${val}. Следующий вопрос выбирает эта команда.`;
+    setVerdictButtons(false);
+  }else{
+    t.score-=val;                                // ошиблась — минус баллы (можно уйти в минус)
+    attempted.add(t.id);
+    const nx=nextAnswerer();
+    if(nx===-1){
+      if(!answered) showAnswer();
+      document.getElementById('turnLine').innerHTML=`🙈 Никто не угадал — ответ раскрыт. Ход остаётся за <b>${teams[activeTeamIndex].emoji} ${escapeHtml(teams[activeTeamIndex].name)}</b>.`;
+      setVerdictButtons(false);
+    }else{
+      answeringIndex=nx;
+      const nt=teams[nx];
+      renderTurn(val);
+      document.getElementById('turnLine').innerHTML=`❌ Мимо, <b>${t.emoji} ${escapeHtml(t.name)}</b> −${val}. Перехват — отвечает <b>${nt.emoji} ${escapeHtml(nt.name)}</b>!`;
+      startTimer();
+    }
+  }
+  renderAwardScores();
+  renderScorebar();
+  save();
+}
+function renderAwardScores(){teams.forEach(t=>{const el=document.getElementById('awpts-'+t.id);if(el)el.textContent=t.score;});}
+
+/* ---- Таймер на 30 секунд ---- */
+function startTimer(){
+  stopTimer();
+  timeLeft=DURATION;
+  document.getElementById('tbLabel').textContent='';
+  document.getElementById('tbRestart').textContent='↻';
+  updateTimerUI();
+  timerId=setInterval(()=>{
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft<=0) onTimeUp();
+  },1000);
+}
+function stopTimer(){ if(timerId){clearInterval(timerId);timerId=null;} }
+function updateTimerUI(){
+  const bar=document.getElementById('timerbar');
+  const num=document.getElementById('tbNum');
+  document.getElementById('tbFill').style.width=Math.max(0,timeLeft/DURATION*100)+'%';
+  num.textContent=Math.max(0,timeLeft);
+  bar.classList.toggle('warn', timeLeft<=10 && timeLeft>5);
+  bar.classList.toggle('danger', timeLeft<=5);
+  num.classList.toggle('pulse', timeLeft<=5 && timeLeft>0);
+}
+function onTimeUp(){
+  stopTimer();
+  timeLeft=0; updateTimerUI();
+  document.getElementById('tbNum').classList.remove('pulse');
+  document.getElementById('tbLabel').textContent='⏰ Время вышло!';
+  const m=document.querySelector('.modal');
+  m.classList.add('timeup'); setTimeout(()=>m.classList.remove('timeup'),450);
+}
+function showHint(){
+  const q=CATEGORIES[cur.c].q[cur.r];
+  if(hintStep>=q.hints.length)return;
+  const div=document.createElement('div'); div.className='hint';
+  div.innerHTML=`<b>Подсказка ${hintStep+1}:</b><span>${escapeHtml(q.hints[hintStep])}</span>`;
+  document.getElementById('mHints').appendChild(div);
+  hintStep++;
+  if(hintStep>=q.hints.length){const b=document.getElementById('mHintBtn');b.disabled=true;b.textContent='Подсказок больше нет';}
+}
+function showAnswer(){
+  if(answered)return; answered=true;
+  stopTimer();
+  const q=CATEGORIES[cur.c].q[cur.r];
+  const term=(q.q || (q.brand+' '+q.camp)).replace(/[«»„“”]/g,'').replace(/\s+/g,' ').trim();
+  const vLink='https://www.youtube.com/results?search_query='+encodeURIComponent(term+' реклама');
+  const iLink='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(term);
+  document.getElementById('mAnswer').innerHTML=`<div class="answer"><div class="lbl">✔ Ответ</div><div class="bn">${escapeHtml(q.brand)}</div><div class="camp">${escapeHtml(q.camp)}</div><div class="fact"><b>Факт:</b> ${escapeHtml(q.fact)}</div><div class="media"><a class="play" href="${vLink}" target="_blank" rel="noopener">▶ Смотреть ролик</a><a class="img" href="${iLink}" target="_blank" rel="noopener">🖼 Визуал и баннеры</a></div></div>`;
+  const ab=document.getElementById('mAnsBtn'); ab.disabled=true; ab.textContent='Ответ показан';
+}
+function renderAward(val){
+  const box=document.getElementById('mAward');
+  box.innerHTML=teams.map(t=>`
+    <div class="aw-team">
+      <div class="em">${t.emoji}</div>
+      <div class="nm">${escapeHtml(t.name)}</div>
+      <div class="pts" id="awpts-${t.id}">${t.score}</div>
+      <button class="aw minus" onclick="award(${t.id},-${val})">−${val}</button>
+      <button class="aw plus" onclick="award(${t.id},${val})">＋${val}</button>
+    </div>`).join('');
+}
+function award(id,delta){
+  const t=teams.find(x=>x.id===id); if(!t)return;
+  t.score+=delta;
+  renderAwardScores(); renderScorebar(); save();
+}
+function closeCell(){
+  stopTimer();
+  if(cur)used.add(cur.c+'-'+cur.r);
+  document.getElementById('overlay').classList.remove('open');
+  cur=null;
+  renderScorebar();renderBoard();updateProgress();
+  save();
+  if(used.size===TOTAL)finishGame();
+}
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeCell();});
+
+/* ================= ФИНАЛ ================= */
+function finishGame(){go('finish');}
+function renderFinish(){
+  const sorted=[...teams].sort((a,b)=>b.score-a.score);
+  const top=sorted[0];
+  const tie=sorted.filter(t=>t.score===top.score&&top.score>0);
+  document.getElementById('winnerLine').innerHTML =
+    top.score===0 ? 'Ничья — очков пока нет 🤝'
+    : tie.length>1 ? `Ничья! ${tie.map(t=>t.emoji+' '+escapeHtml(t.name)).join(' и ')} 🤝`
+    : `Победитель — ${top.emoji} ${escapeHtml(top.name)}! 🎉`;
+
+  const order=[1,0,2]; // 2-е слева, 1-е центр, 3-е справа
+  const medals=['🥇','🥈','🥉'];
+  const pod=document.getElementById('podium');
+  pod.innerHTML=order.filter(i=>sorted[i]).map(i=>{
+    const t=sorted[i];
+    return `<div class="pod p${i+1}"><div class="medal">${medals[i]}</div><div class="em">${t.emoji}</div><div class="nm">${escapeHtml(t.name)}</div><div class="pts">${t.score}</div></div>`;
+  }).join('');
+
+  document.getElementById('finalLead').innerHTML=sorted.map((t,i)=>`<div class="lead-item"><div class="rank">${i+1}</div><div class="em">${t.emoji}</div><div class="nm">${escapeHtml(t.name)}</div><div class="pts">${t.score}</div></div>`).join('');
+}
+
+/* ================= СОХРАНЕНИЕ (localStorage) ================= */
+const LS_KEY='guess-the-case-v1';
+function save(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({teams,used:[...used],activeTeamIndex}));}catch(e){}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(LS_KEY); if(!raw)return false;
+    const d=JSON.parse(raw);
+    if(Array.isArray(d.teams))teams=d.teams;
+    if(Array.isArray(d.used))used=new Set(d.used);
+    if(typeof d.activeTeamIndex==='number')activeTeamIndex=d.activeTeamIndex;
+    if(activeTeamIndex>=teams.length)activeTeamIndex=0;
+    return true;
+  }catch(e){return false;}
+}
+function resetAll(){
+  if(!confirm('Сбросить игру: удалить все команды и очки?'))return;
+  teams=[];used=new Set();activeTeamIndex=0;
+  try{localStorage.removeItem(LS_KEY);}catch(e){}
+  renderTeams();go('setup');
+}
+
+/* ================= УТИЛИТЫ ================= */
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+/* ================= СТАРТ ================= */
+buildEmojiGrid();
+load();
+renderTeams();
+// если игра уже шла — продолжаем с табло после перезагрузки
+if(teams.length>=2 && (used.size>0 || teams.some(t=>t.score!==0))) go('board');
+</script>
+</body>
+</html>
